@@ -26,17 +26,25 @@ jobs:
           rustc -V
       - name: Install tauri-cli
         run: cargo install tauri-cli --version "^2" --locked
-      - name: Build (NSIS, 32-bit Win7 target)
+      - name: Build the app (Win7 target, cargo directly)
         working-directory: src-tauri
-        run: cargo tauri build --target i686-win7-windows-msvc --features win7 --bundles nsis --config tauri.win7.conf.json -- "-Zbuild-std=std,panic_abort"
+        run: cargo build --release --target i686-win7-windows-msvc --features "win7,tauri/custom-protocol" "-Zbuild-std=std,panic_abort"
+      - name: Bundle NSIS installer (tauri bundle, reusing the Win7 exe)
+        working-directory: src-tauri
+        run: |
+          rustup target add i686-pc-windows-msvc
+          New-Item -ItemType Directory -Force target/i686-pc-windows-msvc/release | Out-Null
+          Get-ChildItem target/i686-win7-windows-msvc/release -Filter *.exe | ForEach-Object { $_.Name }
+          Copy-Item target/i686-win7-windows-msvc/release/whatrust.exe target/i686-pc-windows-msvc/release/whatrust.exe
+          cargo tauri bundle --target i686-pc-windows-msvc --bundles nsis --config tauri.win7.conf.json
       - name: Collect
         shell: pwsh
         run: |
           Get-ChildItem -Recurse src-tauri/target -Filter *-setup.exe | ForEach-Object { $_.FullName; $_.Length }
-          Get-ChildItem -Recurse src-tauri/target/i686-win7-windows-msvc/release -Filter whatRust.exe | ForEach-Object { $_.FullName }
+          Get-ChildItem -Recurse src-tauri/target/i686-win7-windows-msvc/release -Filter whatrust.exe | ForEach-Object { $_.FullName }
       - uses: actions/upload-artifact@v4
         with:
           name: whatRust-Win7-x86
           path: |
-            src-tauri/target/i686-win7-windows-msvc/release/bundle/nsis/*.exe
-            src-tauri/target/i686-win7-windows-msvc/release/whatRust.exe
+            src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/*.exe
+            src-tauri/target/i686-win7-windows-msvc/release/whatrust.exe
