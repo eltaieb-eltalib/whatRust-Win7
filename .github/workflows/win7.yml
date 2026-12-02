@@ -12,6 +12,9 @@ on:
 
 jobs:
   build:
+    defaults:
+      run:
+        shell: pwsh
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +28,7 @@ jobs:
         run: cargo install tauri-cli --version "^2" --locked
       - name: Build (NSIS, 32-bit Win7 target)
         working-directory: src-tauri
-        run: cargo tauri build --target i686-win7-windows-msvc --features win7 --bundles nsis --config tauri.win7.conf.json -- -Zbuild-std=std,panic_abort
+        run: cargo tauri build --target i686-win7-windows-msvc --features win7 --bundles nsis --config tauri.win7.conf.json -- "-Zbuild-std=std,panic_abort"
       - name: Collect
         shell: pwsh
         run: |
