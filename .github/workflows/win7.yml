@@ -28,6 +28,10 @@ jobs:
         run: cargo install tauri-cli --version "^2" --locked
       - name: Build the app (Win7 target, cargo directly)
         working-directory: src-tauri
+        # windows-targets 0.48 only ships import libs for the exact triple i686-pc-windows-msvc,
+        # so on i686-win7-windows-msvc use raw-dylib imports instead.
+        env:
+          RUSTFLAGS: "--cfg windows_raw_dylib"
         run: cargo build --release --target i686-win7-windows-msvc --features "win7,tauri/custom-protocol" "-Zbuild-std=std,panic_abort"
       - name: Bundle NSIS installer (tauri bundle, reusing the Win7 exe)
         working-directory: src-tauri
