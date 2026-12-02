@@ -1,0 +1,39 @@
+name: build-win7
+
+# Windows 7 SP1 32-bit build (i686-win7-windows-msvc, tier-3 target, nightly + build-std).
+# Needs the WebView2 runtime 109 on the target machine (the last one that runs on Windows 7).
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main]
+    paths:
+      - ".github/workflows/win7.yml"
+      - "src-tauri/**"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust nightly + rust-src
+        shell: pwsh
+        run: |
+          rustup toolchain install nightly --profile minimal --component rust-src
+          rustup default nightly
+          rustc -V
+      - name: Install tauri-cli
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build (NSIS, 32-bit Win7 target)
+        working-directory: src-tauri
+        run: cargo tauri build --target i686-win7-windows-msvc --features win7 --bundles nsis --config tauri.win7.conf.json -- -Zbuild-std=std,panic_abort
+      - name: Collect
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse src-tauri/target -Filter *-setup.exe | ForEach-Object { $_.FullName; $_.Length }
+          Get-ChildItem -Recurse src-tauri/target/i686-win7-windows-msvc/release -Filter whatRust.exe | ForEach-Object { $_.FullName }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whatRust-Win7-x86
+          path: |
+            src-tauri/target/i686-win7-windows-msvc/release/bundle/nsis/*.exe
+            src-tauri/target/i686-win7-windows-msvc/release/whatRust.exe
